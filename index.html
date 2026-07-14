@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cosmic 2D Galaxy Simulation - Interactive Space Sandbox</title>
+  <meta name="description" content="A visually stunning, interactive 2D spiral galaxy simulation built with HTML5 Canvas, Web Audio API synthesizers, and custom glassmorphism styling.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Fullscreen Particle Canvas -->
+  <canvas id="galaxy-canvas"></canvas>
+
+  <!-- Glassmorphic UI Dashboard Overlays -->
+  <div class="ui-container">
+    
+    <!-- UI Header -->
+    <header class="ui-header interactive-ui">
+      <div class="title-container">
+        <h1>Cosmic Sandbox</h1>
+        <p>Real-Time Stellar Dynamics Engine</p>
+      </div>
+
+      <!-- Ambient Web Audio Widget -->
+      <div class="audio-widget glass-panel">
+        <button id="btn-audio" class="audio-btn" title="Toggle Ambient Synth Drone" aria-label="Toggle Soundtrack">🔇</button>
+        <div class="visualizer-bars" title="Audio Output Visualizer">
+          <div class="bar"></div>
+          <div class="bar"></div>
+          <div class="bar"></div>
+          <div class="bar"></div>
+          <div class="bar"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Left Controls Panel -->
+    <aside class="left-panel glass-panel interactive-ui" aria-label="Simulation Settings">
+      
+      <div class="section-title">
+        <span>Galaxy Forge</span>
+      </div>
+
+      <!-- Theme/Color Config -->
+      <div class="control-group">
+        <label for="theme-select">Cosmic Nebula Theme</label>
+        <div class="select-wrapper">
+          <select id="theme-select" class="cosmic-select">
+            <option value="orion">Orion Nebula (Magenta & Purple)</option>
+            <option value="andromeda">Andromeda Blue (Cyan & White)</option>
+            <option value="solar">Solar Flare (Amber & Crimson)</option>
+            <option value="void">Cosmic Void (Emerald & Teal)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Star Density slider -->
+      <div class="control-group">
+        <label for="star-count">Star Census <span class="value" id="star-count-val">8000</span></label>
+        <input type="range" id="star-count" min="1000" max="18000" step="500" value="8000" aria-valuemin="1000" aria-valuemax="18000" aria-valuenow="8000">
+      </div>
+
+      <!-- Arm Count slider -->
+      <div class="control-group">
+        <label for="arm-count">Spiral Arm Count <span class="value" id="arm-count-val">4</span></label>
+        <input type="range" id="arm-count" min="2" max="8" step="1" value="4" aria-valuemin="2" aria-valuemax="8" aria-valuenow="4">
+      </div>
+
+      <!-- Tightness / Curve slider -->
+      <div class="control-group">
+        <label for="tightness">Stellar Curvature <span class="value" id="tightness-val">5.0</span></label>
+        <input type="range" id="tightness" min="1.0" max="10.0" step="0.2" value="5.0" aria-valuemin="1.0" aria-valuemax="10.0" aria-valuenow="5.0">
+      </div>
+
+      <!-- Rotation Velocity slider -->
+      <div class="control-group">
+        <label for="rotation">Rotation speed <span class="value" id="rotation-val">1x</span></label>
+        <input type="range" id="rotation" min="0.0" max="4.0" step="0.1" value="1.0" aria-valuemin="0.0" aria-valuemax="4.0" aria-valuenow="1.0">
+      </div>
+
+      <!-- Singularity mass slider -->
+      <div class="control-group">
+        <label for="gravity-well">Singularity Gravitational Pull <span class="value" id="gravity-val">20</span></label>
+        <input type="range" id="gravity-well" min="5" max="50" step="1" value="20" aria-valuemin="5" aria-valuemax="50" aria-valuenow="20">
+      </div>
+
+      <div class="section-title">
+        <span>Cartography</span>
+      </div>
+
+      <!-- Constellation switch -->
+      <div class="toggle-wrapper">
+        <span class="toggle-label">Constellation Mapping</span>
+        <label class="switch" for="constellation-mode">
+          <input type="checkbox" id="constellation-mode">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <!-- Constellation buttons -->
+      <div class="button-grid">
+        <button id="btn-save-const" class="cosmic-btn primary" title="Save constellation node lines">Save</button>
+        <button id="btn-clear-const" class="cosmic-btn" title="Clear mapped constellations">Clear</button>
+      </div>
+
+    </aside>
+
+    <!-- Center layout placeholder for canvas pointer passthrough -->
+    <main class="center-area" aria-hidden="true"></main>
+
+    <!-- Right Telemetry Panel -->
+    <aside class="right-panel glass-panel interactive-ui" aria-label="Stellar Telemetry">
+      
+      <div class="section-title">
+        <span>Real-Time Telemetry</span>
+      </div>
+
+      <!-- Telemetry values -->
+      <div class="telemetry-grid">
+        <div class="telemetry-card">
+          <span class="label">Cosmic Cycle</span>
+          <span class="value" id="tele-year">CY 0</span>
+        </div>
+        <div class="telemetry-card">
+          <span class="label">Stellar Census</span>
+          <span class="value" id="tele-stars">8,000</span>
+        </div>
+        <div class="telemetry-card">
+          <span class="label">Expansion Vector</span>
+          <span class="value" id="tele-speed">7.2 LY/s</span>
+        </div>
+        <div class="telemetry-card">
+          <span class="label">Singularity Mass</span>
+          <span class="value" id="tele-mass">50.0M M☉</span>
+        </div>
+      </div>
+
+      <div class="section-title" style="margin-top: 15px;">
+        <span>Mapped Constellations</span>
+      </div>
+
+      <!-- Mapped list -->
+      <div id="c-list" class="constellation-list">
+        <div class="empty-constellations">No active constellations mapped.</div>
+      </div>
+
+      <!-- Global Actions -->
+      <div class="button-grid" style="margin-top: auto; padding-top: 10px;">
+        <button id="btn-supernova" class="cosmic-btn primary" title="Trigger core supernova outburst">Supernova</button>
+        <button id="btn-reset" class="cosmic-btn" title="Reset simulator to defaults">Reset Orbit</button>
+      </div>
+
+    </aside>
+
+    <!-- Footer Controls Bar -->
+    <footer class="ui-footer interactive-ui">
+      
+      <!-- Key shortcut overlay -->
+      <div class="instructions-overlay">
+        <div class="instruction-item">
+          <span class="key-tag">Drag</span>
+          <span>Pan Sandbox</span>
+        </div>
+        <div class="instruction-item">
+          <span class="key-tag">Scroll</span>
+          <span>Zoom</span>
+        </div>
+        <div class="instruction-item">
+          <span class="key-tag">Right Click</span>
+          <span>Place Singularity</span>
+        </div>
+        <div class="instruction-item">
+          <span class="key-tag">Double Click</span>
+          <span>Supernova Burst</span>
+        </div>
+      </div>
+
+      <div class="cosmic-tip" id="feedback-tip">
+        <span>💫 Tip: Enable constellation mapping and connect stellar nodes.</span>
+      </div>
+
+    </footer>
+
+  </div>
+
+  <!-- Simulation scripts -->
+  <script src="sound.js"></script>
+  <script src="galaxy.js"></script>
+  
+  <script>
+    // Bind Sound controller to UI
+    const audioBtn = document.getElementById('btn-audio');
+    const visualizer = document.querySelector('.visualizer-bars');
+
+    audioBtn.addEventListener('click', () => {
+      if (window.soundManager) {
+        const isPlaying = window.soundManager.togglePlay();
+        if (isPlaying) {
+          visualizer.classList.add('playing');
+          audioBtn.innerHTML = '🔊';
+          audioBtn.title = "Mute Ambient Synth";
+        } else {
+          visualizer.classList.remove('playing');
+          audioBtn.innerHTML = '🔇';
+          audioBtn.title = "Unmute Ambient Synth";
+        }
+      }
+    });
+
+    // Dynamically update instructions based on constellation checkbox state
+    const constToggle = document.getElementById('constellation-mode');
+    const feedbackTip = document.getElementById('feedback-tip');
+    
+    constToggle.addEventListener('change', () => {
+      if (constToggle.checked) {
+        feedbackTip.innerHTML = "<span>✨ Click stars sequentially to form paths, then press Save.</span>";
+      } else {
+        feedbackTip.innerHTML = "<span>💫 Tip: Enable constellation mapping and connect stellar nodes.</span>";
+      }
+    });
+  </script>
+</body>
+</html>
