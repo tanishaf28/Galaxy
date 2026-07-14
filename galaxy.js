@@ -230,6 +230,11 @@ class GalaxySimulation {
     this.isDragging = false;
     this.dragStart = { x: 0, y: 0 };
     this.mouseWorld = { x: 0, y: 0 };
+    this.interactionMode = 'pan'; // Default click/touch interaction mode
+    
+    // Mobile Pinch touch state
+    this.initialTouchDist = null;
+    this.initialScale = 1.0;
     
     this.simulatedYear = 0;
     
@@ -364,14 +369,26 @@ class GalaxySimulation {
         return;
       }
       
-      // If user right-clicks or holds, prepare black hole. If left click, start drag pan
-      if (e.button === 0) {
-        this.isDragging = true;
-        this.dragStart = { x: e.clientX - this.offsetX, y: e.clientY - this.offsetY };
+      // Check click mode selection
+      if (this.interactionMode === 'singularity') {
+        this.userBH.x = coords.x;
+        this.userBH.y = coords.y;
+        this.userBH.active = true;
+        if (window.soundManager) {
+          window.soundManager.playSingularity();
+        }
+        this.showToast("Singularity Opened");
+      } else if (this.interactionMode === 'supernova') {
+        this.triggerSupernova(coords.x, coords.y);
+      } else { // default 'pan'
+        if (e.button === 0) {
+          this.isDragging = true;
+          this.dragStart = { x: e.clientX - this.offsetX, y: e.clientY - this.offsetY };
+        }
       }
     });
 
-    // Capture right-clicks to spawn custom black hole
+    // Capture right-clicks to spawn custom black hole (desktop shortcut)
     this.canvas.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       const coords = getCoordinatesFromEvent(e);
@@ -380,27 +397,45 @@ class GalaxySimulation {
       this.userBH.y = coords.y;
       this.userBH.active = true;
       
-      // Play Sound
       if (window.soundManager) {
         window.soundManager.playSingularity();
       }
-      
       this.showToast("Singularity Opened");
     });
 
-    // Touch support
+    // Touch support (mobile tap actions and pinch-to-zoom)
     this.canvas.addEventListener('touchstart', (e) => {
       if (e.touches.length === 1) {
-        const coords = getCoordinatesFromEvent(e);
+        const coords = getCoordinatesFromEvent(e[0] || e.touches[0]);
         this.mouseWorld = { x: coords.x, y: coords.y };
         
         const constMode = document.getElementById('constellation-mode').checked;
         if (constMode) {
           this.handleConstellationClick(coords.x, coords.y);
-        } else {
+          return;
+        }
+        
+        if (this.interactionMode === 'singularity') {
+          this.userBH.x = coords.x;
+          this.userBH.y = coords.y;
+          this.userBH.active = true;
+          if (window.soundManager) {
+            window.soundManager.playSingularity();
+          }
+          this.showToast("Singularity Opened");
+        } else if (this.interactionMode === 'supernova') {
+          this.triggerSupernova(coords.x, coords.y);
+        } else { // default 'pan'
           this.isDragging = true;
           this.dragStart = { x: e.touches[0].clientX - this.offsetX, y: e.touches[0].clientY - this.offsetY };
         }
+      } else if (e.touches.length === 2) {
+        // Pinch-to-zoom start
+        this.isDragging = false;
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        this.initialTouchDist = Math.sqrt(dx*dx + dy*dy);
+        this.initialScale = this.scale;
       }
     });
 
@@ -408,12 +443,12 @@ class GalaxySimulation {
       const coords = getCoordinatesFromEvent(e);
       this.mouseWorld = { x: coords.x, y: coords.y };
       
-      if (this.isDragging) {
+      if (this.isDragging && this.interactionMode === 'pan') {
         this.offsetX = e.clientX - this.dragStart.x;
         this.offsetY = e.clientY - this.dragStart.y;
       }
       
-      if (this.userBH.active) {
+      if (this.userBH.active && this.interactionMode === 'singularity') {
         this.userBH.x = coords.x;
         this.userBH.y = coords.y;
       }
@@ -421,18 +456,34 @@ class GalaxySimulation {
 
     this.canvas.addEventListener('touchmove', (e) => {
       if (e.touches.length === 1) {
-        const coords = getCoordinatesFromEvent(e);
+        const coords = getCoordinatesFromEvent(e.touches[0]);
         this.mouseWorld = { x: coords.x, y: coords.y };
         
-        if (this.isDragging) {
+        if (this.isDragging && this.interactionMode === 'pan') {
           this.offsetX = e.touches[0].clientX - this.dragStart.x;
           this.offsetY = e.touches[0].clientY - this.dragStart.y;
+        }
+        
+        if (this.userBH.active && this.interactionMode === 'singularity') {
+          this.userBH.x = coords.x;
+          this.userBH.y = coords.y;
+        }
+      } else if (e.touches.length === 2 && this.initialTouchDist !== null) {
+        e.preventDefault(); // Prevent default mobile zooming behavior
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        
+        if (dist > 5) {
+          const factor = dist / this.initialTouchDist;
+          this.scale = Math.min(Math.max(this.initialScale * factor, 0.2), 8.0);
         }
       }
     });
 
     const releaseSingularity = () => {
       this.isDragging = false;
+      this.initialTouchDist = null;
       if (this.userBH.active) {
         this.userBH.active = false;
         this.showToast("Singularity Collapsed");

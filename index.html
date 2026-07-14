@@ -24,6 +24,7 @@
 
       <!-- Ambient Web Audio Widget -->
       <div class="audio-widget glass-panel">
+        <button id="btn-toggle-ui" class="audio-btn" style="margin-right: 5px;" title="Hide/Show Interface" aria-label="Toggle Interface">👁️</button>
         <button id="btn-audio" class="audio-btn" title="Toggle Ambient Synth Drone" aria-label="Toggle Soundtrack">🔇</button>
         <div class="visualizer-bars" title="Audio Output Visualizer">
           <div class="bar"></div>
@@ -52,6 +53,16 @@
             <option value="solar">Solar Flare (Amber & Crimson)</option>
             <option value="void">Cosmic Void (Emerald & Teal)</option>
           </select>
+        </div>
+      </div>
+
+      <!-- Interaction Mode -->
+      <div class="control-group">
+        <label>Touch/Click Action</label>
+        <div class="segmented-control">
+          <button class="segment-btn active" data-mode="pan">Orbit / Pan</button>
+          <button class="segment-btn" data-mode="singularity">Singularity</button>
+          <button class="segment-btn" data-mode="supernova">Supernova</button>
         </div>
       </div>
 
@@ -206,6 +217,36 @@
           audioBtn.title = "Unmute Ambient Synth";
         }
       }
+    });
+
+    // Toggle Dashboard panels collapse/expand for cleaner mobile views
+    const toggleUiBtn = document.getElementById('btn-toggle-ui');
+    toggleUiBtn.addEventListener('click', () => {
+      const leftPanel = document.querySelector('.left-panel');
+      const rightPanel = document.querySelector('.right-panel');
+      const footer = document.querySelector('.ui-footer');
+      
+      leftPanel.classList.toggle('collapsed');
+      rightPanel.classList.toggle('collapsed');
+      footer.classList.toggle('collapsed');
+      
+      const isCollapsed = leftPanel.classList.contains('collapsed');
+      toggleUiBtn.innerHTML = isCollapsed ? '👁️‍🗨️' : '👁️';
+      toggleUiBtn.title = isCollapsed ? "Show Controls" : "Hide Controls";
+    });
+
+    // Touch/Click Action Mode Controller
+    const segmentBtns = document.querySelectorAll('.segment-btn');
+    segmentBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        segmentBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        
+        const mode = btn.getAttribute('data-mode');
+        if (window.galaxySimulation) {
+          window.galaxySimulation.interactionMode = mode;
+        }
+      });
     });
 
     // Dynamically update instructions based on constellation checkbox state

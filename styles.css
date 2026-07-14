@@ -646,6 +646,67 @@ footer.ui-footer {
   100% { opacity: 0; transform: translate(-50%, -60%); }
 }
 
+/* Panel Transitions and Collapsed States */
+.left-panel, .right-panel, .ui-footer {
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s;
+}
+
+.left-panel.collapsed {
+  transform: translateX(-370px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.right-panel.collapsed {
+  transform: translateX(340px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ui-footer.collapsed {
+  transform: translateY(120px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Segmented Control styling */
+.segmented-control {
+  display: flex;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 3px;
+  border-radius: 10px;
+  gap: 2px;
+  width: 100%;
+  margin-top: 5px;
+}
+
+.segment-btn {
+  flex: 1;
+  background: none;
+  border: none;
+  padding: 8px 0;
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 600;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: center;
+}
+
+.segment-btn:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.segment-btn.active {
+  background: var(--accent-color);
+  color: #fff;
+  box-shadow: 0 0 10px var(--glow-color);
+}
+
 /* Responsive adjustment */
 @media(max-width: 1024px) {
   .ui-container {
@@ -658,6 +719,10 @@ footer.ui-footer {
   
   .right-panel {
     max-height: calc(100vh - 200px);
+  }
+  
+  .left-panel.collapsed {
+    transform: translateX(-320px);
   }
 }
 
@@ -684,4 +749,13 @@ footer.ui-footer {
     border-radius: 16px;
     gap: 8px;
   }
+  
+  /* On small mobile layout, collapsed panels collapse upwards/downwards */
+  .left-panel.collapsed {
+    transform: translateY(-120%);
+  }
+  .right-panel.collapsed {
+    transform: translateY(120%);
+  }
 }
+
